@@ -1,4 +1,3 @@
-
 import type { Role } from "../interfaces/Role";
 
 const API_URL = `${import.meta.env.VITE_API_URL || "http://localhost:3000"}/api/roles`;
@@ -29,11 +28,15 @@ export const roleRepo = {
   },
 
   // Create a new organization record in the backend
-  async createRole(newRole: Role): Promise<void> {
+  async createRole(
+    newRole: Role,
+    token: string
+  ): Promise<void> {
     const response = await fetch(API_URL, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify(newRole),
     });
@@ -43,8 +46,9 @@ export const roleRepo = {
 
       throw new Error(
         result?.firstNameError ||
-          result?.roleError ||
-          "Failed to create role."
+        result?.roleError ||
+        result?.message ||
+        "Failed to create role."
       );
     }
   },

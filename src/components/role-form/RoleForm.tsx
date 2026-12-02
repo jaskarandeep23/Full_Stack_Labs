@@ -1,5 +1,5 @@
-
 import { useState } from "react";
+import { Show, SignInButton, useAuth } from "@clerk/react";
 import { useFormInput } from "../../hooks/useFormInput";
 import { roleService } from "../../services/roleService";
 
@@ -8,6 +8,8 @@ interface RoleFormProps {
 }
 
 export default function RoleForm({ onRoleAdded }: RoleFormProps) {
+  const { getToken } = useAuth();
+
   const firstName = useFormInput("");
   const lastName = useFormInput("");
   const role = useFormInput("");
@@ -34,11 +36,21 @@ export default function RoleForm({ onRoleAdded }: RoleFormProps) {
     setIsSubmitting(true);
 
     try {
-      const result = await roleService.createRole({
-        firstName: firstName.value.trim(),
-        lastName: lastName.value.trim(),
-        role: role.value.trim(),
-      });
+      const token = await getToken();
+
+      if (!token) {
+        role.setError("Please sign in first.");
+        return;
+      }
+
+      const result = await roleService.createRole(
+        {
+          firstName: firstName.value.trim(),
+          lastName: lastName.value.trim(),
+          role: role.value.trim(),
+        },
+        token
+      );
 
       if (!result.success) {
         firstName.setError(result.firstNameError);
@@ -64,52 +76,77 @@ export default function RoleForm({ onRoleAdded }: RoleFormProps) {
     <section className="role-form">
       <h3>Add New Role</h3>
 
-      <form onSubmit={handleSubmit}>
-        <div>
-          <label htmlFor="roleFirstName">First Name:</label>
-          <input
-            id="roleFirstName"
-            type="text"
-            value={firstName.value}
-            onChange={(event) => firstName.setValue(event.target.value)}
-          />
-          {firstName.error && (
-            <p className="error">{firstName.error}</p>
-          )}
+      <Show when="signed-out">
+        <div
+          style={{
+            padding: "20px",
+            border: "1px solid #ccc",
+            borderRadius: "8px",
+            textAlign: "center",
+          }}
+        >
+          <p>Please sign in to add a new role.</p>
+
+          <SignInButton mode="modal">
+            <button>Sign In</button>
+          </SignInButton>
         </div>
+      </Show>
 
-        <div>
-          <label htmlFor="roleLastName">Last Name:</label>
-          <input
-            id="roleLastName"
-            type="text"
-            value={lastName.value}
-            onChange={(event) => lastName.setValue(event.target.value)}
-          />
-          {lastName.error && (
-            <p className="error">{lastName.error}</p>
-          )}
-        </div>
+      <Show when="signed-in">
+        <form onSubmit={handleSubmit}>
+          <div>
+            <label htmlFor="roleFirstName">First Name:</label>
+            <input
+              id="roleFirstName"
+              type="text"
+              value={firstName.value}
+              onChange={(event) =>
+                firstName.setValue(event.target.value)
+              }
+            />
+            {firstName.error && (
+              <p className="error">{firstName.error}</p>
+            )}
+          </div>
 
-        <div>
-          <label htmlFor="roleName">Role:</label>
-          <input
-            id="roleName"
-            type="text"
-            value={role.value}
-            onChange={(event) => role.setValue(event.target.value)}
-          />
-          {role.error && (
-            <p className="error">{role.error}</p>
-          )}
-        </div>
+          <div>
+            <label htmlFor="roleLastName">Last Name:</label>
+            <input
+              id="roleLastName"
+              type="text"
+              value={lastName.value}
+              onChange={(event) =>
+                lastName.setValue(event.target.value)
+              }
+            />
+            {lastName.error && (
+              <p className="error">{lastName.error}</p>
+            )}
+          </div>
 
-        <button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? "Adding..." : "Add Role"}
-        </button>
-      </form>
+          <div>
+            <label htmlFor="roleName">Role:</label>
+            <input
+              id="roleName"
+              type="text"
+              value={role.value}
+              onChange={(event) =>
+                role.setValue(event.target.value)
+              }
+            />
+            {role.error && (
+              <p className="error">{role.error}</p>
+            )}
+          </div>
 
-      {successMessage && <p>{successMessage}</p>}
+          <button type="submit" disabled={isSubmitting}>
+            {isSubmitting ? "Adding..." : "Add Role"}
+          </button>
+        </form>
+
+        {successMessage && <p>{successMessage}</p>}
+      </Show>
     </section>
   );
 }

@@ -26,12 +26,14 @@ export const employeeRepo = {
 
   async createEmployee(
     departmentName: string,
-    employee: Employee
+    employee: Employee,
+    token: string
   ): Promise<void> {
     const response = await fetch(API_URL, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify({
         departmentName,
@@ -45,6 +47,7 @@ export const employeeRepo = {
       throw new Error(
         result?.firstNameError ||
         result?.departmentError ||
+        result?.message ||
         "Failed to create employee."
       );
     }

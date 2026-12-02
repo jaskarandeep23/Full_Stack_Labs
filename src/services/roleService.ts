@@ -1,4 +1,3 @@
-
 import type { Role } from "../interfaces/Role";
 import { roleRepo } from "../repositories/roleRepo";
 
@@ -27,7 +26,7 @@ export const roleService = {
   },
 
   // Create a new role through the backend
-  async createRole(newRole: Role) {
+  async createRole(newRole: Role, token: string) {
     const firstNameError = this.validateFirstName(newRole.firstName);
     const roleError = this.validateRole(newRole.role);
 
@@ -40,11 +39,14 @@ export const roleService = {
     }
 
     try {
-      await roleRepo.createRole({
-        firstName: newRole.firstName.trim(),
-        lastName: newRole.lastName.trim(),
-        role: newRole.role.trim(),
-      });
+      await roleRepo.createRole(
+        {
+          firstName: newRole.firstName.trim(),
+          lastName: newRole.lastName.trim(),
+          role: newRole.role.trim(),
+        },
+        token
+      );
 
       return {
         success: true,

@@ -22,7 +22,11 @@ export const employeeService = {
     return "";
   },
 
-  async createEmployee(departmentName: string, employee: Employee) {
+  async createEmployee(
+    departmentName: string,
+    employee: Employee,
+    token: string
+  ) {
     const departmentError = this.validateDepartment(departmentName);
     const firstNameError = this.validateFirstName(employee.firstName);
 
@@ -35,7 +39,11 @@ export const employeeService = {
     }
 
     try {
-      await employeeRepo.createEmployee(departmentName, employee);
+      await employeeRepo.createEmployee(
+        departmentName,
+        employee,
+        token
+      );
 
       return {
         success: true,
@@ -46,7 +54,9 @@ export const employeeService = {
       return {
         success: false,
         departmentError:
-          error instanceof Error ? error.message : "Unable to add employee.",
+          error instanceof Error
+            ? error.message
+            : "Unable to add employee.",
         firstNameError: "",
       };
     }

@@ -1,5 +1,5 @@
-
 import { useState } from "react";
+import { Show, SignInButton, useAuth } from "@clerk/react";
 import type { Department } from "../../interfaces/Department";
 import { useFormInput } from "../../hooks/useFormInput";
 import { employeeService } from "../../services/employeeService";
@@ -14,6 +14,8 @@ export default function EmployeeForm({
   departments,
   onEmployeeAdded,
 }: EmployeeFormProps) {
+  const { getToken } = useAuth();
+
   const firstName = useFormInput("");
   const lastName = useFormInput("");
   const department = useFormInput("");
@@ -42,12 +44,20 @@ export default function EmployeeForm({
     setIsSubmitting(true);
 
     try {
+      const token = await getToken();
+
+      if (!token) {
+        department.setError("Please sign in first.");
+        return;
+      }
+
       const result = await employeeService.createEmployee(
         department.value,
         {
           firstName: firstName.value.trim(),
           lastName: lastName.value.trim(),
-        }
+        },
+        token
       );
 
       if (!result.success) {
@@ -74,65 +84,85 @@ export default function EmployeeForm({
     <div className="employee-form">
       <h2>Add New Employee</h2>
 
-      <form onSubmit={handleSubmit}>
-        <div>
-          <label htmlFor="firstName">First Name:</label>
-          <input
-            id="firstName"
-            type="text"
-            value={firstName.value}
-            onChange={(event) =>
-              firstName.setValue(event.target.value)
-            }
-          />
-          {firstName.error && (
-            <p className="error">{firstName.error}</p>
-          )}
+      <Show when="signed-out">
+        <div
+          style={{
+            padding: "20px",
+            border: "1px solid #ccc",
+            borderRadius: "8px",
+            textAlign: "center",
+          }}
+        >
+          <p>Please sign in to add a new employee.</p>
+
+          <SignInButton mode="modal">
+            <button>Sign In</button>
+          </SignInButton>
         </div>
+      </Show>
 
-        <div>
-          <label htmlFor="lastName">Last Name:</label>
-          <input
-            id="lastName"
-            type="text"
-            value={lastName.value}
-            onChange={(event) =>
-              lastName.setValue(event.target.value)
-            }
-          />
-          {lastName.error && (
-            <p className="error">{lastName.error}</p>
-          )}
-        </div>
+      <Show when="signed-in">
+        <form onSubmit={handleSubmit}>
+          <div>
+            <label htmlFor="firstName">First Name:</label>
+            <input
+              id="firstName"
+              type="text"
+              value={firstName.value}
+              onChange={(event) =>
+                firstName.setValue(event.target.value)
+              }
+            />
+            {firstName.error && (
+              <p className="error">{firstName.error}</p>
+            )}
+          </div>
 
-        <div>
-          <label htmlFor="department">Department:</label>
-          <select
-            id="department"
-            value={department.value}
-            onChange={(event) =>
-              department.setValue(event.target.value)
-            }
-          >
-            <option value="">Select Department</option>
-            {departments.map((item) => (
-              <option key={item.name} value={item.name}>
-                {item.name}
-              </option>
-            ))}
-          </select>
+          <div>
+            <label htmlFor="lastName">Last Name:</label>
+            <input
+              id="lastName"
+              type="text"
+              value={lastName.value}
+              onChange={(event) =>
+                lastName.setValue(event.target.value)
+              }
+            />
+            {lastName.error && (
+              <p className="error">{lastName.error}</p>
+            )}
+          </div>
 
-          {department.error && (
-            <p className="error">{department.error}</p>
-          )}
-        </div>
+          <div>
+            <label htmlFor="department">Department:</label>
+            <select
+              id="department"
+              value={department.value}
+              onChange={(event) =>
+                department.setValue(event.target.value)
+              }
+            >
+              <option value="">Select Department</option>
 
-        <button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? "Adding..." : "Add Employee"}
-        </button>
-      </form>
+              {departments.map((item) => (
+                <option key={item.name} value={item.name}>
+                  {item.name}
+                </option>
+              ))}
+            </select>
 
-      {successMessage && <p>{successMessage}</p>}
+            {department.error && (
+              <p className="error">{department.error}</p>
+            )}
+          </div>
+
+          <button type="submit" disabled={isSubmitting}>
+            {isSubmitting ? "Adding..." : "Add Employee"}
+          </button>
+        </form>
+
+        {successMessage && <p>{successMessage}</p>}
+      </Show>
     </div>
   );
 }

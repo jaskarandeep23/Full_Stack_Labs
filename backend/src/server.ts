@@ -1,5 +1,7 @@
+import "dotenv/config";
 import express from "express";
 import cors from "cors";
+import { clerkMiddleware, getAuth } from "@clerk/express";
 
 import employeeRoutes from "./routes/employeeRoutes";
 import roleRoutes from "./routes/roleRoutes";
@@ -15,6 +17,25 @@ app.use(
 
 // Allow JSON requests
 app.use(express.json());
+
+// Clerk authentication middleware
+app.use(clerkMiddleware());
+
+// Protect all POST requests
+app.use((req, res, next) => {
+  if (req.method === "POST") {
+    const { userId } = getAuth(req);
+
+    if (!userId) {
+      res.status(401).json({
+        message: "Unauthorized. Please sign in.",
+      });
+      return;
+    }
+  }
+
+  next();
+});
 
 // Health check route
 app.get("/api/health", (_req, res) => {
