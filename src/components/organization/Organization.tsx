@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import "./Organization.css";
 
 import type { Role } from "../../interfaces/Role";
@@ -6,33 +6,34 @@ import { roleService } from "../../services/roleService";
 import RoleForm from "../role-form/RoleForm";
 
 function Organization() {
-  const [roles, setRoles] = useState<Role[]>([]);
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
+
+  const {
+    data: roles = [],
+    isPending,
+    isError,
+  } = useQuery<Role[]>({
+    queryKey: ["roles"],
+    queryFn: () => roleService.getRoles(),
+  });
 
   const loadRoles = async () => {
-    try {
-      const data = await roleService.getRoles();
-      setRoles(data);
-      setError("");
-    } catch {
-      setError("Unable to load roles from the backend.");
-    } finally {
-      setLoading(false);
-    }
+    await queryClient.invalidateQueries({
+      queryKey: ["roles"],
+    });
   };
-
-  useEffect(() => {
-    void loadRoles();
-  }, []);
 
   return (
     <main className="organization">
       <h2>Organization</h2>
 
-      {loading && <p>Loading roles...</p>}
+      {isPending && <p>Loading roles...</p>}
 
-      {error && <p className="error">{error}</p>}
+      {isError && (
+        <p className="error">
+          Unable to load roles from the backend.
+        </p>
+      )}
 
       <div className="organization-list">
         {roles.map((person) => (

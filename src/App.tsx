@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
 import { Routes, Route } from "react-router-dom";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { Department } from "./interfaces/Department";
 import { employeeService } from "./services/employeeService";
@@ -10,26 +10,32 @@ import EmployeeForm from "./components/employee-form/EmployeeForm";
 import Organization from "./components/organization/Organization";
 
 function App() {
-  const [departments, setDepartments] = useState<Department[]>([]);
-  const [error, setError] = useState("");
+  const queryClient = useQueryClient();
+
+  const {
+    data: departments = [],
+    isPending,
+    isError,
+  } = useQuery<Department[]>({
+    queryKey: ["departments"],
+    queryFn: () => employeeService.getDepartments(),
+  });
 
   const loadDepartments = async () => {
-    try {
-      const data = await employeeService.getDepartments();
-      setDepartments(data);
-      setError("");
-    } catch {
-      setError("Unable to load employees from the backend.");
-    }
+    await queryClient.invalidateQueries({
+      queryKey: ["departments"],
+    });
   };
-
-  useEffect(() => {
-    void loadDepartments();
-  }, []);
 
   return (
     <>
-      {error && <p className="error">{error}</p>}
+      {isPending && <p>Loading employees...</p>}
+
+      {isError && (
+        <p className="error">
+          Unable to load employees from the backend.
+        </p>
+      )}
 
       <Routes>
         <Route path="/" element={<Layout />}>
